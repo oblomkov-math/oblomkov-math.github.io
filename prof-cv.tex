@@ -1,0 +1,473 @@
+%% prof-cv.tex --- Alexei Oblomkov's curriculum vitae in the classic
+%% margin-label layout: the name over a full-width rule, section names in
+%% small capitals in a left column, entries in one justified right column,
+%% Computer Modern type (via Latin Modern). Modelled on the res.cls-style
+%% academic CV supplied as a guide.
+%%
+%% Content follows CV_Oblomkov_2026.tex. The publication list is NOT copied:
+%% it is \input from publications.tex, the single source of truth, with \pub,
+%% \pubsel and the list headings redefined below for this layout. Papers are
+%% numbered in one descending run across preprints and published work.
+%%
+%% Build:  latexmk -pdf prof-cv.tex
+
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage[letterpaper, left=1.8in, right=0.7in, top=1in, bottom=1.1in,
+            footskip=0.45in]{geometry}
+\usepackage{etoolbox}
+\usepackage{needspace}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[pdfcreator={}, pdfproducer={}]{hyperref}
+
+\definecolor{linkblue}{RGB}{0,51,102}
+\hypersetup{
+  colorlinks, linkcolor=linkblue, urlcolor=linkblue, citecolor=linkblue,
+  pdftitle={Alexei Oblomkov --- Curriculum Vitae},
+  pdfauthor={Alexei Oblomkov},
+  pdfsubject={Academic curriculum vitae},
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\emergencystretch}{2em}
+% Abbreviated journal names ("Adv. Math.", "Duke Math. J.") are everywhere,
+% so no extra space after full stops.
+\frenchspacing
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+\pagestyle{plain}
+
+% ------------------------------------------------------------------ layout
+% The text block is the right-hand column. Section labels hang in the left
+% margin: \cvlabelwidth wide, \cvlabelsep clear of the text.
+\newlength{\cvlabelwidth}  \setlength{\cvlabelwidth}{1.2in}
+\newlength{\cvlabelsep}    \setlength{\cvlabelsep}{0.1in}
+\newlength{\cvsectionskip} \setlength{\cvsectionskip}{11pt plus 3pt minus 2pt}
+
+\makeatletter
+\newif\if@cvlabel
+\newif\if@cvnoskip
+\newcommand*{\cv@label}{}
+
+% \cvname{Name} -- the name over a rule spanning both columns.
+\newcommand{\cvname}[1]{%
+  \noindent\hspace*{-\dimexpr\cvlabelwidth+\cvlabelsep\relax}%
+  \begin{minipage}{\dimexpr\textwidth+\cvlabelwidth+\cvlabelsep\relax}
+    {\large\bfseries #1}\par
+    \vspace{8pt}\hrule height 0.4pt\relax
+  \end{minipage}\par
+  \vspace{6pt}%
+  \global\@cvnoskiptrue}
+
+% \cvsection{Label} -- opens a section. The small-caps label is set in the
+% left column, level with the first line of the next \entry; break it by
+% hand with \\. Each section is kept from starting in the last two lines of
+% a page.
+\newcommand{\cvsection}[1]{%
+  \par
+  \if@cvnoskip\global\@cvnoskipfalse\else\addvspace{\cvsectionskip}\fi
+  \needspace{3\baselineskip}%
+  \gdef\cv@label{#1}\global\@cvlabeltrue}
+
+% \entry -- one entry, i.e. one paragraph of the right column.
+\newcommand{\entry}{%
+  \par\noindent
+  \if@cvlabel
+    \llap{\smash{\parbox[t]{\cvlabelwidth}{%
+      \raggedright\hyphenpenalty=10000 \scshape\cv@label}}%
+      \hspace{\cvlabelsep}}%
+    \global\@cvlabelfalse
+  \fi
+  \ignorespaces}
+
+% \cvsubhead{Text} -- a bold line grouping the entries that follow.
+\newcommand{\cvsubhead}[1]{%
+  \par\addvspace{3pt}\needspace{3\baselineskip}%
+  \entry\textbf{#1}\par\nopagebreak}
+
+% ------------------------------------------------------------ publications
+% publications.tex is read twice: once silently to count the papers, then
+% for real, so the numbering can run downwards from the total.
+\newcounter{pubcount}
+\newcounter{pubnum}
+% A line may end just before the identifier, left ragged, when the only
+% alternative is an overfull or very loose justified line; the penalty keeps
+% this from happening otherwise. The fil glue cancels when no break is taken.
+\newcommand{\arxiv}[1]{%
+  \hskip 0pt plus 1fil\penalty200\hskip 0pt plus -1fil\relax
+  \href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+% The venue keeps its wording, but its bold volume numbers are set in roman:
+% here bold marks the paper's number and title.
+\newcommand{\pubvenue}[1]{{\let\textbf\@firstofone\pubvenuetext{#1}}}
+\newcommand{\pub}[3]{%
+  \entry{\bfseries\boldmath\thepubnum.\enspace#2.}\ %
+  \ifblank{#1}{}{With \pubauthors{#1}. }\pubvenue{#3}%
+  \addtocounter{pubnum}{-1}}
+\newcommand{\pubsel}[3]{\pub{#1}{#2}{#3}}
+\newcommand{\pubheading}[1]{}
+\newcommand{\pubsubheading}[1]{\cvsection{#1}}
+\newenvironment{publist}{}{}
+\newcommand{\countpubs}{%
+  \begingroup
+    \renewcommand{\pub}[3]{\stepcounter{pubcount}}%
+    \renewcommand{\pubsel}[3]{\stepcounter{pubcount}}%
+    \renewcommand{\pubsubheading}[1]{}%
+    \input{publications}%
+  \endgroup
+  \setcounter{pubnum}{\value{pubcount}}}
+\makeatother
+
+\ExplSyntaxOn
+% Coauthor lists: tie every initial to what follows ("N.~Bottman"), so no
+% line ends between an initial and its surname.
+\NewDocumentCommand{\pubauthors}{m}
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_replace_all:Nnn \l_tmpa_tl { .~ } { . \nobreakspace }
+    \tl_use:N \l_tmpa_tl
+  }
+% Here a venue follows a full stop, so one that begins in lower case
+% ("preprint (1999), ...") gets a capital.
+\NewDocumentCommand{\pubvenuetext}{m}
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \regex_replace_once:nnN { \A ([a-z]) }
+      { \c{MakeUppercase} \cB\{ \1 \cE\} } \l_tmpa_tl
+    \tl_use:N \l_tmpa_tl
+  }
+\ExplSyntaxOff
+
+\begin{document}
+\countpubs
+
+\cvname{Alexei Oblomkov}
+
+% =====================================================================
+\cvsection{Contact\\information}
+\entry
+\begin{minipage}[t]{0.5\textwidth}
+  Department of Mathematics and Statistics\\
+  University of Massachusetts Amherst\\
+  LGRT 1234H, 710 North Pleasant Street\\
+  Amherst, MA 01003-9305, USA
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\textwidth}
+  \emph{email:} \href{mailto:oblomkov@math.umass.edu}{\texttt{oblomkov@math.umass.edu}}\\
+  \emph{phone:} +1 (413) 545-2857\\
+  \emph{website:} \href{https://oblomkov-math.github.io}{\texttt{oblomkov-math.github.io}}\\
+  \emph{ORCID:} \href{https://orcid.org/0000-0002-8450-4761}{\texttt{0000-0002-8450-4761}}
+\end{minipage}
+
+% =====================================================================
+\cvsection{Professional\\appointments}
+\entry\textbf{Professor, University of Massachusetts}, Amherst, MA,
+  2020--present.
+\entry\textbf{Research Professor, Mathematical Sciences Research Institute
+  (MSRI)}, Berkeley, CA, Spring 2018.
+\entry\textbf{Associate Professor, University of Massachusetts}, Amherst, MA,
+  2015--2020.
+\entry\textbf{Assistant Professor, University of Massachusetts}, Amherst, MA,
+  2009--2015.
+\entry\textbf{Visiting Assistant Professor, Princeton University}, Princeton,
+  NJ, 2008--2009.
+\entry\textbf{Instructor, Princeton University}, Princeton, NJ, 2006--2008.
+\entry\textbf{Postdoctoral Fellow, Institute for Advanced Study}, Princeton,
+  NJ, 2005--2006.
+
+% =====================================================================
+\cvsection{Research\\interests}
+\entry\emph{Representation theory:} double affine Hecke algebras, symplectic
+  reflection algebras, Cherednik algebras, special functions and orthogonal
+  polynomials.
+\entry\emph{Algebraic geometry:} Hilbert schemes, Gromov--Witten and
+  Donaldson--Thomas invariants, affine Springer fibers, noncommutative and
+  projective geometry.
+\entry\emph{Low-dimensional topology:} knot homology, HOMFLYPT homology,
+  categorification.
+\entry\emph{Mathematical physics:} integrable systems, inverse scattering,
+  topological quantum field theory.
+\entry\emph{Machine learning:} reinforcement learning with verifiable rewards,
+  language models, AI for mathematics and formal proof in Lean.
+
+% =====================================================================
+\cvsection{Education}
+\entry\textbf{Massachusetts Institute of Technology}, Cambridge, MA\\[1pt]
+  \hspace*{1em}Ph.D., Mathematics, 2005, advised by Pavel Etingof
+\entry\textbf{Independent University of Moscow} and \textbf{Moscow State
+  University}, Moscow, Russia\\[1pt]
+  \hspace*{1em}Graduate study, 1999--2001\\[1pt]
+  \hspace*{1em}M.A., Pure Mathematics, 1998
+
+% =====================================================================
+\cvsection{Citizenship}
+\entry Russia; US Permanent Resident since 2010; US citizen since 2014.
+
+% =====================================================================
+\cvsection{Grants}
+\entry\textbf{NSF DMS-2200798}, \$217,038, sole PI, 2022--2025.
+\entry\textbf{NSF FRG DMS-1760373}, \$300,000 for UMass, 2018--2021.
+\entry\textbf{NSF DMS-1546311}, workshop funding, \$25,000, sole co-PI,
+  2015--2016.
+\entry\textbf{NSF CAREER DMS-1352398}, \$420,000, sole PI, 2014--2019.
+\entry\textbf{NSF DMS-1001609}, \$123,910, sole PI, 2010--2013.
+\entry\textbf{NSF DMS-0701367}, \$111,300, sole PI, 2007--2010.
+
+% =====================================================================
+\cvsection{Honors and\\awards}
+\entry Simons Fellow in Mathematics, Fall 2018.
+\entry NSF CAREER Award, 2014--2019.
+\entry Alfred P. Sloan Research Fellowship, 2010--2012.
+\entry Charles and Jennifer Johnson Prize, MIT, 2004: departmental award for
+  the best paper submitted by a graduate student.
+\entry Rogers Family Prize, MIT, 2003 and 2004: departmental award for the
+  best mentor--mentee team in the Summer Program for Undergraduate Research.
+
+% =====================================================================
+% Two sections, "Preprints and submitted work" and "Published and accepted
+% papers", come from the \pubsubheading lines of publications.tex.
+\input{publications}
+
+% =====================================================================
+\cvsection{Editorial\\service}
+\entry\textbf{Managing Editor, \emph{Galileo}}, Mathematical Sciences
+  Publishers (MSP), 2026--present. \emph{Galileo} publishes research and
+  research-expository work across the mathematical sciences, with an emphasis
+  on new phenomena and on conveying the discovery process; first issue 2027.
+
+\cvsection{Refereeing}
+\entry Annals of Mathematics; Inventiones Mathematicae; Journal of the AMS;
+  Communications in Mathematical Physics; Advances in Mathematics; Compositio
+  Mathematica; Selecta Mathematica; IMRN; Transactions of the AMS;
+  Transformation Groups; Journal of Algebra; Journal of Algebraic
+  Combinatorics A; Contemporary Mathematics.
+
+\cvsection{Grant review}
+\entry NSERC (Canada); NSA; Swiss National Science Foundation; the
+  Netherlands Organisation for Scientific Research (NWO); the Chilean
+  National Science and Technology Commission; Newton Institute scientific
+  proposals. Served on three NSF panels.
+
+% =====================================================================
+\cvsection{Conferences\\organized}
+\entry Co-organizer, month-long program, Bernoulli Center, EPFL, Lausanne,
+  2025.
+\entry Co-organizer, two-month program, Simons Center for Geometry and
+  Physics, 2023.
+\entry Co-organizer, AIM workshop, 2023.
+\entry Co-organizer, AIM research community, 2021--2022.
+\entry Co-organizer, one-week FRG workshop, University of Oregon, 2022.
+\entry Co-organizer, one-week FRG workshop, UMass Amherst, 2021.
+\entry Co-organizer, one-week FRG workshop, UC Davis, 2019.
+\entry Co-organizer, one-week AIM workshop, 2018.
+\entry Co-organizer, three-day workshop, Amherst, 2017.
+\entry Co-organizer, three-day workshop, Amherst, 2015.
+\entry Co-organizer, one-week workshop, Banff, 2014.
+
+% =====================================================================
+\cvsection{Departmental\\and university\\service}
+\cvsubhead{University of Massachusetts Amherst}
+\entry Co-organizer, Valley Geometry Seminar and Representation Theory
+  Seminar (2009--); Quantum Field Theory Seminar (Fall 2010).
+\entry Lectures in the Algebraic Geometry Reading Seminar (Spring 2009,
+  5 lectures; Spring 2010, 2; Fall 2010, 2; Spring 2011, 2; Spring 2012, 2).
+\entry Colloquium Committee (Fall 2010, Fall 2013, Spring 2014,
+  2016--2017).
+\entry Advanced Graduate Algebra Exam Committee (Fall 2011--Spring 2013);
+  Advanced Graduate Topology Exam Committee (Fall 2014--Spring 2023).
+\entry Faculty Search Committee (Fall 2011, Spring 2012, Fall 2012,
+  Spring 2013, Spring 2019); Chair, Search Committee for Visiting Assistant
+  Professor (2018--).
+\entry Undergraduate Advisor (2010--); Undergraduate Affairs Committee
+  (Fall 2017); Climate Committee (2023).
+\entry Trained the UMass Putnam team (2015, 2016, 2022).
+\cvsubhead{Princeton University}
+\entry Co-organizer, Princeton Algebraic Geometry Seminar (Spring 2009).
+\entry Served on six general exam committees; advised an undergraduate
+  senior thesis.
+
+% =====================================================================
+\cvsection{Invited talks\\and lectures}
+\entry Caltech, Algebraic Geometry Seminar, October 2024.
+\entry EPFL, Switzerland, week-long lecture course on TQFT, October 2024.
+\entry UC Davis, Geometry Seminar, June 2024.
+\entry Les Diablerets, Switzerland, workshop on categorical topological invariants, January 2024.
+\entry MIT, Representation Theory Seminar, November 2023.
+\entry Johns Hopkins University, Topology Seminar, October 2023.
+\entry University of Notre Dame, workshop on matrix factorizations, October 2023.
+\entry Simons Center for Geometry and Physics, lectures on the GW/PT correspondence, September 2023.
+\entry American Institute of Mathematics, workshop on knot homology, August 2023.
+\entry UC Davis, Algebraic Geometry Seminar, June 2023.
+\entry Stony Brook University, Algebraic Geometry Seminar, December 2022.
+\entry Yale University, Representation Theory Seminar, November 2022.
+\entry Harvard University, Mathematical Physics Seminar, October 2022.
+\entry Washington University, Geometry Seminar, May 2022.
+\entry University of Hamburg, Mathematical Physics Colloquium, October 2021.
+\entry University of Edinburgh, UK, Geometric Representation Theory and Low-Dimensional Topology, June 2019.
+\entry Schloss H\"unigen, Switzerland, Helvetic Algebraic Geometry Seminar, June 2019.
+\entry ETH Z\"urich, Switzerland, Algebraic Geometry Seminar, June 2019.
+\entry Caltech, Hidden Algebraic Structures in Topology, April 2019.
+\entry Columbia University, Informal Mathematical Physics Seminar, October 2018.
+\entry ETH Z\"urich, Switzerland, Algebraic Geometry Seminar, October 2018.
+\entry MSRI, Enumerative Geometry Seminar, April 2018.
+\entry UC Davis, Geometry and Topology Seminar, April 2018.
+\entry CIME, Cetraro, Italy, three lectures at the Summer School on Geometric Representation Theory and Gauge Theory, 2018.
+  % FLAG: this talk carried no date at all in the 2025 CV. Year inferred
+  % from the CIME lecture notes (Springer LNM 2248). Confirm the month.
+\entry Perimeter Institute, Canada, Mathematical Physics Seminar, October 2017.
+\entry University of Waterloo, Canada, Colloquium, October 2017.
+\entry University of Hamburg, Germany, String Math, invited speaker, July 2017.
+\entry Caltech, Mathematical Physics Seminar, May 2017.
+\entry MIT, Representation Theory Seminar, March 2017.
+\entry Fields Institute, Canada, one-week workshop on Hall algebras, enumerative invariants and gauge theory, invited speaker, November 2016.
+\entry ICTP, Trieste, Italy, one-week workshop on gauge theory and related fields, invited speaker, September 2016.
+\entry CRM, Montreal, Canada, one-week workshop on algebraic cycles, invited speaker, June 2016.
+\entry Northeastern University, Algebraic Geometry Seminar, March 2016.
+\entry Texas A\&M University, Geometry and Combinatorics Seminar, October 2015.
+\entry IAS/Park City Mathematics Institute, Summer School on Geometric Representation Theory, invited speaker, June 2015.
+\entry Stony Brook University, one-week workshop on knot homology at SCGP, invited speaker, May 2015.
+\entry CRM, Montreal, Canada, two-week workshop, four lectures on knot homology, DAHA and singular curves, July 2014.
+\entry Banff International Research Station, one-week workshop on topological recursion, quantum curves and quantum invariants, invited speaker, June 2014.
+\entry Northwestern University, conference on QFT and representation theory, invited speaker, May 2014.
+\entry University of Geneva, Switzerland, conference on quantum invariants and geometry, invited speaker, April 2014.
+\entry EPFL, Switzerland, three lectures, Geometry Seminar, April 2014.
+\entry University of Maryland, Colloquium, April 2014.
+\entry Northwestern University, Topology Seminar, March 2014.
+\entry UC Davis, three lectures on knot invariants and algebraic geometry, February 2014.
+\entry Stanford University, Algebraic Geometry Seminar, September 2013.
+\entry Banff International Research Station, one-week workshop on motivic DT invariants, invited speaker, June 2013.
+\entry MSRI, conference on noncommutative geometry, invited speaker, May 2013.
+\entry University of Michigan, Ann Arbor, Lie Theory Seminar, April 2013.
+\entry Rutgers University, Mathematical Physics Seminar, December 2011.
+\entry University of North Carolina, Chapel Hill, Geometry and Mathematical Physics Seminar, December 2011.
+\entry University of North Carolina, Chapel Hill, Colloquium, December 2011.
+\entry Oxford University, UK, series of lectures on knot invariants, the Hilbert scheme of points on curves and DAHAs, November 2011.
+\entry Simons Center for Geometry and Physics, conference on homological invariants in low-dimensional topology, June 2011.
+\entry Simons Center for Geometry and Physics, conference on mirror symmetry and equivariant cohomology, May 2011.
+\entry University of Texas, Austin, Geometry Seminar, March 2011.
+\entry University of Michigan, Ann Arbor, Mathematical Physics Seminar, February 2011.
+\entry University of Illinois at Urbana--Champaign, Wall-Crossing in Mathematics and Physics, May 2010.
+\entry University of Illinois, Chicago, Algebraic Geometry Seminar, March 2010.
+\entry University of Wisconsin, Madison, Geometry Seminar, November 2009.
+\entry University of Chicago, Representation Theory Seminar, November 2009.
+\entry University of Michigan, Ann Arbor, Mathematical Physics Seminar, October 2009.
+\entry Boston University, Geometry Seminar, October 2009.
+\entry MIT, Noncommutative Algebra Seminar, May 2009.
+\entry University of Illinois at Urbana--Champaign, AMS Special Session on TQFT, April 2009.
+\entry Cornell University, Representation Theory Seminar, April 2009.
+\entry Stony Brook University, Colloquium, January 2009.
+\entry University of Massachusetts, Amherst, special seminar, December 2008.
+\entry University of Texas, Austin, special seminar, December 2008.
+\entry University of Illinois at Urbana--Champaign, Algebraic Geometry Seminar, December 2008.
+\entry University of Michigan, special seminar, November 2008.
+\entry Northwestern University, Mathematical Physics Seminar, October 2007.
+\entry University of California, Riverside, Lie Theory Seminar, December 2006.
+\entry University of Virginia, Charlottesville, Colloquium, November 2006.
+\entry University of Virginia, Charlottesville, Algebra Seminar, November 2006.
+\entry University of Massachusetts, Amherst, Representation Theory Seminar, December 2005.
+\entry University of Oregon, AMS Special Session on Noncommutative Algebra and Noncommutative Birational Geometry, November 2005.
+\entry University of Washington, Algebra Seminar, November 2005.
+\entry Rutgers University, Lie Group Seminar, October 2005.
+\entry UC Santa Barbara, AMS Special Session on Algebraic Geometry and Combinatorics, April 2005.
+\entry University of Michigan, Algebra Seminar, December 2004.
+\entry MIT, Infinite-Dimensional Algebra Seminar, April 2004.
+\entry Yale University, Geometry, Symmetry and Physics, December 2003.
+\entry University of Massachusetts, Amherst, Representation Theory Seminar, December 2003.
+\entry Cornell University, Lie Groups Seminar, January 2003.
+\entry MIT, Infinite-Dimensional Algebra Seminar, November 2002.
+\entry University of Amsterdam, lectures on special functions, July 2002.
+
+% =====================================================================
+\cvsection{Teaching}
+\cvsubhead{University of Massachusetts Amherst}
+\entry Learning seminar: Lean in Mathematics and AI, Fall 2026.
+\entry Lie Algebras (Math 718), Fall 2025.
+\entry Graduate Algebra (Math 613), Spring 2025.
+\entry Graduate Algebra (Math 612), Fall 2024.
+\entry Graduate Complex Analysis (Math 621), Spring 2024.
+\entry Introduction to Linear Algebra (Math 235), Spring 2024.
+\entry Introduction to Complex Analysis (Math 421), Fall 2023.
+\entry Introduction to Linear Algebra (Math 235), Spring 2023.
+\entry Representation Theory (Math 680), Fall 2022.
+\entry Putnam Seminar (Math 490), Fall 2022.
+\entry Introduction to Complex Analysis (Math 421), Spring 2022.
+\entry Multivariable Calculus (Math 233), Fall 2021.
+\entry Graduate Topology II (Math 672), Spring 2021.
+\entry Multivariable Calculus (Math 233), Fall 2020.
+\entry Graduate Topology I (Math 671), Fall 2020.
+\entry Introduction to Linear Algebra (Math 235), Spring 2020.
+\entry Introduction to Linear Algebra (Math 235), Fall 2019.
+\entry Graduate Topology I (Math 671), Fall 2019.
+\entry Graduate Topology II (Math 672), Spring 2019.
+\entry Advanced Multivariable Calculus (Math 425), Spring 2019.
+\entry Introduction to Linear Algebra (Math 235), Fall 2017.
+\entry Introduction to Topology (Math 671), Fall 2016.
+\entry Introduction to Linear Algebra (Math 235), Fall 2016.
+\entry Introduction to Linear Algebra (Math 235), Fall 2015.
+\entry Introduction to Representation Theory (Math 797), Fall 2015.
+\entry Introduction to Linear Algebra (Math 235), Spring 2015; course chair for five additional sections.
+\entry Introduction to Topology (Math 671), Fall 2014.
+\entry Introduction to Linear Algebra, Honors (Math 235H), Fall 2014.
+\entry Knot Invariants (Math 797KI), Fall 2013.
+\entry Introduction to Linear Algebra (Math 235), Fall 2013.
+\entry Putnam Exam (Math 491A), Fall 2012.
+\entry Multivariable Calculus (Math 233), Fall 2012.
+\entry Introduction to Linear Algebra (Math 235), Fall 2012.
+\entry Introduction to Linear Algebra (Math 235), Fall 2011.
+\entry Graduate Algebra (Math 631), Fall 2010.
+\entry Calculus I (Math 131, 2 sections), Spring 2010; lectures and problem sessions.
+\cvsubhead{Princeton University}
+\entry Multivariable Calculus (MAT 201), Spring 2009; review sessions.
+\entry Junior Seminar: Representation Theory of Finite Groups, Spring 2009; organized the seminar.
+\entry Advanced Multivariable Calculus (MAT 203), course head, Fall 2008; lectures and review sessions.
+\entry Multivariable Calculus (MAT 201, 2 sections), Spring 2008; lectures and problem sessions.
+\entry Advanced Multivariable Calculus (MAT 203, 2 sections), Fall 2007; lectures and problem sessions.
+\entry Multivariable Calculus (MAT 201, 2 sections), Spring 2007; lectures and problem sessions.
+\entry Advanced Multivariable Calculus (MAT 203, 2 sections), Fall 2006; lectures and problem sessions.
+\cvsubhead{Massachusetts Institute of Technology}
+\entry Linear Algebra (18.06), Spring 2004; problem sessions.
+\entry Advanced Calculus (18.01A) and Multivariable Calculus (18.02), Fall 2003; problem sessions.
+\entry Differential Equations (18.03), Spring 2003; problem sessions and grading.
+\entry Grading for two graduate-level courses, 2001--2002.
+\cvsubhead{Independent University of Moscow}
+\entry Advanced algebra courses, 1999--2001; problem sessions.
+
+% =====================================================================
+\cvsection{Ph.D. theses\\supervised}
+\entry Arthur Wang, \emph{Khovanov homology and matrix factorizations}, UMass
+  Amherst, 2024.
+\entry Thomas Shelly, \emph{Skein theory and algebraic geometry for the
+  two-variable Kauffman invariant of links}, UMass Amherst, 2016.
+  Subsequently Visiting Assistant Professor, Mount Holyoke College.
+\entry Tobias Wilson, \emph{Topology of the affine Springer fiber in type A},
+  UMass Amherst, 2015. Subsequently at Bloomberg.
+
+\cvsection{Current Ph.D.\\students}
+\entry Pranav Kalkunte (motivic integration).
+\entry Chuijiao Zhang (Springer theory for DAHAs).
+
+% =====================================================================
+\cvsection{Undergraduate\\research\\mentored}
+\entry REU program, UMass Amherst, Summer 2025; mentored a team of four
+  students.
+\entry REU program, UMass Amherst, Summer 2019; team of four students.
+\entry REU program, UMass Amherst, Summer 2018; team of four students.
+\entry REU program, UMass Amherst, Summer 2017; team of four students.
+\entry REU program, UMass Amherst, Summer 2016; team of four students.
+\entry REU program, UMass Amherst, Summer 2015; team of four students.
+\entry REU program, UMass Amherst, Summer 2013; one student.
+\entry Summer Program in Undergraduate Research (SPUR), MIT, Summer 2004.
+\entry Summer Program in Undergraduate Research (SPUR), MIT, Summer 2003.
+  % FLAG: the 2025 CV listed "Summer 2004" twice, each "2 students"; the
+  % commented-out note in that file says 2003 and 2004. Student counts
+  % omitted here rather than guessed.
+
+\end{document}

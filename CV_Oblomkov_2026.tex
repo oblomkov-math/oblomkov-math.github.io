@@ -16,6 +16,16 @@
   pdfsubject={Academic curriculum vitae},
 }
 
+% Never leave a single line of a paragraph or list entry alone at the top
+% or bottom of a page (e.g. the last line of a publication on its own).
+\clubpenalty=10000
+\widowpenalty=10000
+% Let the gaps between papers shrink a little, so the published list can
+% finish on the page where it is rather than push its last entry over.
+\renewenvironment{publist}
+  {\begin{etaremune}\setlength{\itemsep}{0.75ex minus 0.45ex}}
+  {\end{etaremune}}
+
 \begin{document}
 \thispagestyle{cvfirst}
 

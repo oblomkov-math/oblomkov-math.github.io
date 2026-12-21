@@ -25,6 +25,7 @@
 \RequirePackage{titlesec}
 \RequirePackage{fancyhdr}
 \RequirePackage{lastpage}
+\RequirePackage{needspace}
 \RequirePackage[leftmargin=2.2em, labelsep=0.5em, itemsep=0.75ex,
                 parsep=0pt, topsep=0.6ex, partopsep=0pt]{etaremune}
 \RequirePackage{xcolor}
@@ -47,8 +48,9 @@
 % grazes the descenders of "Departmental and University Service" and -1.1ex
 % strikes clean through the text. Nor raise the rule with \rule[...] -- that
 % enlarges its line box and pushes the body copy down instead.
+% \needspace: never leave a heading at the foot of a page with nothing under it.
 \titleformat{\section}
-  {\normalfont\large\scshape}{}{0pt}{}
+  {\needspace{5\baselineskip}\normalfont\large\scshape}{}{0pt}{}
   [{\titlerule[0.4pt]}]
 % A document that needs to be tighter (the two-page short CV) simply reissues
 % \titlespacing* after loading this package.
@@ -58,8 +60,15 @@
 \titlespacing*{\subsection}{0pt}{1.8ex plus .3ex}{0.6ex}
 
 % Year label inside the talks list.
+% \needspace keeps a year from being stranded at the foot of a page with
+% its talks overleaf; \@beginparpenalty=10000 stops the cvlist that follows
+% from offering a break between the year and its first talk.
 \newcommand{\cvyear}[1]{%
-  \par\addvspace{1.1ex}{\bfseries #1}\par\addvspace{0.4ex}}
+  \par\addvspace{1.1ex}\needspace{3\baselineskip}%
+  {\bfseries #1}\par\nopagebreak\addvspace{0.4ex}%
+  \@beginparpenalty=10000\relax}
+% ...and restore LaTeX's default once that list is over.
+\AfterEndEnvironment{cvlist}{\@beginparpenalty=-\@lowpenalty\relax}
 
 % -------------------------------------------------------- running heads
 % \cvdoctype is what appears at the top right of continuation pages.
